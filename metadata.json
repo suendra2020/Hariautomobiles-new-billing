@@ -1,0 +1,6 @@
+{
+  "name": "Hari Automobiles Billing",
+  "description": "Simple billing desk web app for Hari Automobiles, Multi Brand Car Service Centre in Bengaluru.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
