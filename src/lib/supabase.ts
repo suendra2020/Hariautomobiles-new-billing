@@ -1,14 +1,29 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const supabasePublishableKey =
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim() ?? '';
+function cleanEnvValue(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().replace(/^["']|["']$/g, '').trim();
+}
+
+const supabaseUrl = cleanEnvValue(import.meta.env.VITE_SUPABASE_URL);
+const supabasePublishableKey = cleanEnvValue(
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+);
+
+export const supabaseConfigStatus = {
+  hasUrl:
+    Boolean(supabaseUrl) &&
+    !supabaseUrl.includes('YOUR_PROJECT_REF') &&
+    /^https?:\/\//i.test(supabaseUrl),
+  hasKey:
+    Boolean(supabasePublishableKey) &&
+    !supabasePublishableKey.includes('YOUR_SUPABASE_PUBLISHABLE_KEY'),
+  urlPresentRaw: Boolean(supabaseUrl),
+  keyPresentRaw: Boolean(supabasePublishableKey),
+};
 
 export const isSupabaseConfigured =
-  Boolean(supabaseUrl) &&
-  Boolean(supabasePublishableKey) &&
-  !supabaseUrl.includes('YOUR_PROJECT_REF') &&
-  !supabasePublishableKey.includes('YOUR_SUPABASE_PUBLISHABLE_KEY');
+  supabaseConfigStatus.hasUrl && supabaseConfigStatus.hasKey;
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabasePublishableKey, {
