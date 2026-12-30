@@ -146,6 +146,8 @@ export default function App() {
       customer_phone: normalizePhone(draft.customer_phone),
       customer_address: draft.customer_address.trim(),
       customer_email: draft.customer_email.trim(),
+      customer_type: draft.customer_type || '',
+      preferred_language: draft.preferred_language || '',
       vehicle_reg: normalizeVehicleReg(draft.vehicle_reg).trim(),
       vehicle_model: draft.vehicle_model.trim(),
       km: draft.km.trim() ? Number(draft.km.trim()) : null,

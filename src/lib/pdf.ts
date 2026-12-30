@@ -140,9 +140,18 @@ export async function buildBillPdf(
   const boxTop = y;
   const colMid = margin + contentWidth / 2;
 
+  const customerMetaText = [
+    bill.customer_type ? `${bill.customer_type} customer` : '',
+    bill.preferred_language || '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const addressText = bill.customer_address ? bill.customer_address : '-';
   const addressLines = doc.splitTextToSize(addressText, contentWidth / 2 - 26);
-  const leftHeight = 20 + Math.max(1, addressLines.length) * 4;
+  const extraLines =
+    (bill.customer_email ? 1 : 0) + (customerMetaText ? 1 : 0);
+  const leftHeight = 20 + extraLines * 4.2 + Math.max(1, addressLines.length) * 4;
   const rightHeight = 28;
   const boxHeight = Math.max(leftHeight, rightHeight);
 
@@ -183,7 +192,10 @@ export async function buildBillPdf(
   if (bill.customer_email) {
     ly += drawLabelValue(margin + 3, ly, 'Email:', bill.customer_email, contentWidth / 2 - 27) * 4.2;
   }
-  drawLabelValue(margin + 3, ly, 'Address:', addressText, contentWidth / 2 - 27);
+  ly += drawLabelValue(margin + 3, ly, 'Address:', addressText, contentWidth / 2 - 27) * 4.2;
+  if (customerMetaText) {
+    drawLabelValue(margin + 3, ly, 'Info:', customerMetaText, contentWidth / 2 - 27);
+  }
 
   let ry = boxTop + 5.5;
   doc.setFont('helvetica', 'bold');

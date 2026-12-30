@@ -48,6 +48,8 @@ create table if not exists public.customers (
   phone text not null unique check (phone ~ '^[0-9]{10}$'),
   address text not null default '',
   email text not null default '',
+  customer_type text not null default '' check (customer_type in ('', 'New', 'Old')),
+  preferred_language text not null default '' check (preferred_language in ('', 'Tamil', 'Telugu', 'Hindi', 'Malayalam', 'Kannada')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -102,6 +104,8 @@ create table if not exists public.bills (
   customer_phone text not null check (customer_phone ~ '^[0-9]{10}$'),
   customer_address text not null default '',
   customer_email text not null default '',
+  customer_type text not null default '' check (customer_type in ('', 'New', 'Old')),
+  preferred_language text not null default '' check (preferred_language in ('', 'Tamil', 'Telugu', 'Hindi', 'Malayalam', 'Kannada')),
   vehicle_reg text not null,
   vehicle_model text not null,
   km integer,
@@ -222,6 +226,8 @@ declare
   v_bill_type text;
   v_status text;
   v_phone text;
+  v_customer_type text;
+  v_language text;
   v_reg text;
   v_model text;
   v_km integer;
@@ -258,6 +264,16 @@ begin
   v_status := coalesce(p_bill->>'status', 'Open');
   if v_status not in ('Open', 'Paid', 'Cancelled') then
     raise exception 'Invalid bill status.';
+  end if;
+
+  v_customer_type := trim(coalesce(p_bill->>'customer_type', ''));
+  if v_customer_type not in ('', 'New', 'Old') then
+    v_customer_type := '';
+  end if;
+
+  v_language := trim(coalesce(p_bill->>'preferred_language', ''));
+  if v_language not in ('', 'Tamil', 'Telugu', 'Hindi', 'Malayalam', 'Kannada') then
+    v_language := '';
   end if;
 
   v_phone := regexp_replace(coalesce(p_bill->>'customer_phone', ''), '[^0-9]', '', 'g');
@@ -318,18 +334,22 @@ begin
   v_grand_total := v_parts_total + v_labour_total;
 
   -- Upsert customer by 10-digit phone
-  insert into public.customers (name, phone, address, email, updated_at)
+  insert into public.customers (name, phone, address, email, customer_type, preferred_language, updated_at)
   values (
     trim(coalesce(p_bill->>'customer_name', '')),
     v_phone,
     trim(coalesce(p_bill->>'customer_address', '')),
     trim(coalesce(p_bill->>'customer_email', '')),
+    v_customer_type,
+    v_language,
     now()
   )
   on conflict (phone) do update set
     name = excluded.name,
     address = case when excluded.address <> '' then excluded.address else public.customers.address end,
     email = case when excluded.email <> '' then excluded.email else public.customers.email end,
+    customer_type = case when excluded.customer_type <> '' then excluded.customer_type else public.customers.customer_type end,
+    preferred_language = case when excluded.preferred_language <> '' then excluded.preferred_language else public.customers.preferred_language end,
     updated_at = now()
   returning id into v_customer_id;
 
@@ -357,6 +377,8 @@ begin
       customer_phone = v_phone,
       customer_address = trim(coalesce(p_bill->>'customer_address', '')),
       customer_email = trim(coalesce(p_bill->>'customer_email', '')),
+      customer_type = v_customer_type,
+      preferred_language = v_language,
       vehicle_reg = v_reg,
       vehicle_model = v_model,
       km = v_km,
@@ -392,6 +414,7 @@ begin
       client_request_id, bill_no, bill_type, status,
       customer_id, vehicle_id,
       customer_name, customer_phone, customer_address, customer_email,
+      customer_type, preferred_language,
       vehicle_reg, vehicle_model, km,
       date_received, date_delivered,
       parts_total, labour_total, grand_total,
@@ -404,6 +427,7 @@ begin
       trim(coalesce(p_bill->>'customer_name', '')), v_phone,
       trim(coalesce(p_bill->>'customer_address', '')),
       trim(coalesce(p_bill->>'customer_email', '')),
+      v_customer_type, v_language,
       v_reg, v_model, v_km,
       v_date_received, v_date_delivered,
       v_parts_total, v_labour_total, v_grand_total,

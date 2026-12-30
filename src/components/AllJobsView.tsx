@@ -55,6 +55,8 @@ export function AllJobsView({
         bill.bill_no.toLowerCase().includes(q) ||
         bill.customer_name.toLowerCase().includes(q) ||
         bill.customer_phone.toLowerCase().includes(q) ||
+        bill.customer_type.toLowerCase().includes(q) ||
+        bill.preferred_language.toLowerCase().includes(q) ||
         bill.vehicle_reg.toLowerCase().includes(q) ||
         bill.vehicle_model.toLowerCase().includes(q)
       );
@@ -137,7 +139,7 @@ export function AllJobsView({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search bill no, name, phone, vehicle, model"
+            placeholder="Search bill no, name, phone, language, vehicle, model"
             className="w-full h-11 pl-10 pr-4 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15"
           />
         </div>
@@ -247,7 +249,7 @@ export function AllJobsView({
         </div>
       ) : (
         <div className="mt-5 overflow-x-auto border border-slate-300 rounded-lg">
-          <table className="w-full border-collapse text-sm min-w-[1160px]">
+          <table className="w-full border-collapse text-sm min-w-[1340px]">
             <thead>
               <tr className="bg-navy-900 text-white text-left">
                 <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Bill No</th>
@@ -255,6 +257,8 @@ export function AllJobsView({
                 <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Type</th>
                 <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Name</th>
                 <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Phone</th>
+                <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Customer</th>
+                <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Language</th>
                 <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Vehicle</th>
                 <th className="py-3 px-3 border-r border-navy-800 font-semibold whitespace-nowrap">Model</th>
                 <th className="py-3 px-3 border-r border-navy-800 font-semibold text-right whitespace-nowrap">KM</th>
@@ -287,6 +291,12 @@ export function AllJobsView({
                   </td>
                   <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-slate-700 whitespace-nowrap tabular-nums">
                     {bill.customer_phone}
+                  </td>
+                  <td className="py-2.5 px-3 border-r border-slate-200 text-slate-700 whitespace-nowrap">
+                    {bill.customer_type || '-'}
+                  </td>
+                  <td className="py-2.5 px-3 border-r border-slate-200 text-slate-700 whitespace-nowrap">
+                    {bill.preferred_language || '-'}
                   </td>
                   <td className="py-2.5 px-3 border-r border-slate-200 font-mono font-medium text-slate-900 whitespace-nowrap">
                     {bill.vehicle_reg}

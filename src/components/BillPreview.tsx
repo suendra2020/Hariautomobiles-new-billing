@@ -241,6 +241,19 @@ export function BillPreview({
               <span className="text-slate-600 font-medium">Address:</span>
               <span className="text-slate-900">{bill.customer_address || '-'}</span>
             </div>
+            {(bill.customer_type || bill.preferred_language) && (
+              <div className="grid grid-cols-[84px_1fr] gap-2">
+                <span className="text-slate-600 font-medium">Info:</span>
+                <span className="text-slate-900">
+                  {[
+                    bill.customer_type ? `${bill.customer_type} customer` : '',
+                    bill.preferred_language || '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="p-4 space-y-1.5">

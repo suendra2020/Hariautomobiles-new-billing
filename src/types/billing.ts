@@ -1,6 +1,22 @@
 export type BillType = 'Estimate' | 'Cash Bill';
 export type BillStatus = 'Open' | 'Paid' | 'Cancelled';
 export type PartCategory = 'Part' | 'Work' | 'Replacement';
+export type CustomerType = 'New' | 'Old';
+export type PreferredLanguage =
+  | 'Tamil'
+  | 'Telugu'
+  | 'Hindi'
+  | 'Malayalam'
+  | 'Kannada';
+
+export const CUSTOMER_TYPE_OPTIONS: CustomerType[] = ['New', 'Old'];
+export const LANGUAGE_OPTIONS: PreferredLanguage[] = [
+  'Tamil',
+  'Telugu',
+  'Hindi',
+  'Malayalam',
+  'Kannada',
+];
 
 export const SHOP_INFO = {
   name: 'HARI AUTOMOBILES',
@@ -50,6 +66,8 @@ export interface BillDraft {
   customer_phone: string;
   customer_address: string;
   customer_email: string;
+  customer_type: CustomerType | '';
+  preferred_language: PreferredLanguage | '';
   vehicle_reg: string;
   vehicle_model: string;
   km: string;
@@ -83,6 +101,8 @@ export interface SavedBill {
   customer_phone: string;
   customer_address: string;
   customer_email: string;
+  customer_type: CustomerType | '';
+  preferred_language: PreferredLanguage | '';
   vehicle_reg: string;
   vehicle_model: string;
   km: number | null;
@@ -106,6 +126,8 @@ export interface LookupSuggestion {
   customer_phone: string;
   customer_address: string;
   customer_email: string;
+  customer_type: CustomerType | '';
+  preferred_language: PreferredLanguage | '';
   vehicle_reg: string;
   vehicle_model: string;
   last_km: number | null;

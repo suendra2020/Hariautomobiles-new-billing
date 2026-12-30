@@ -1,13 +1,15 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Plus, RotateCcw } from 'lucide-react';
-import type {
-  AnalyzedJobCard,
-  BillDraft,
-  BillItemDraft,
-  BillType,
-  CatalogItem,
-  FieldErrors,
-  SavedBill,
+import {
+  CUSTOMER_TYPE_OPTIONS,
+  LANGUAGE_OPTIONS,
+  type AnalyzedJobCard,
+  type BillDraft,
+  type BillItemDraft,
+  type BillType,
+  type CatalogItem,
+  type FieldErrors,
+  type SavedBill,
 } from '../types/billing';
 import {
   computeBillTotals,
@@ -117,6 +119,8 @@ export function NewBillForm({
       customer_phone: lookup.customer_phone,
       customer_address: lookup.customer_address,
       customer_email: lookup.customer_email,
+      customer_type: 'Old',
+      preferred_language: lookup.preferred_language || draft.preferred_language,
       vehicle_reg: lookup.vehicle_reg,
       vehicle_model: lookup.vehicle_model,
     });
@@ -353,6 +357,92 @@ export function NewBillForm({
               <p className="text-sm text-red-700 mt-1.5 font-medium">{errors.customer_email}</p>
             )}
           </div>
+
+          {/* Optional Customer Type radio group */}
+          <fieldset className="sm:col-span-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <legend className="text-sm font-semibold text-slate-800">
+                Customer type <span className="font-normal text-slate-500">(optional)</span>
+              </legend>
+              {draft.customer_type && (
+                <button
+                  type="button"
+                  onClick={() => updateField('customer_type', '')}
+                  className="text-xs font-medium text-slate-600 hover:text-navy-900 underline"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {CUSTOMER_TYPE_OPTIONS.map((option) => {
+                const selected = draft.customer_type === option;
+                return (
+                  <label
+                    key={option}
+                    className={`inline-flex items-center gap-2.5 h-11 px-4 rounded-lg border text-sm font-medium cursor-pointer select-none transition-colors whitespace-nowrap shrink-0 ${
+                      selected
+                        ? 'bg-navy-50 border-navy-900 text-navy-900'
+                        : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="customer_type"
+                      value={option}
+                      checked={selected}
+                      onChange={() => updateField('customer_type', option)}
+                      className="w-4 h-4 accent-[#0f2952]"
+                    />
+                    {option === 'New' ? 'New customer' : 'Old customer'}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {/* Optional Preferred Language radio group */}
+          <fieldset className="sm:col-span-2">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <legend className="text-sm font-semibold text-slate-800">
+                Language <span className="font-normal text-slate-500">(optional)</span>
+              </legend>
+              {draft.preferred_language && (
+                <button
+                  type="button"
+                  onClick={() => updateField('preferred_language', '')}
+                  className="text-xs font-medium text-slate-600 hover:text-navy-900 underline"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              {LANGUAGE_OPTIONS.map((lang) => {
+                const selected = draft.preferred_language === lang;
+                return (
+                  <label
+                    key={lang}
+                    className={`inline-flex items-center gap-2.5 h-11 px-4 rounded-lg border text-sm font-medium cursor-pointer select-none transition-colors whitespace-nowrap shrink-0 ${
+                      selected
+                        ? 'bg-navy-50 border-navy-900 text-navy-900'
+                        : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="preferred_language"
+                      value={lang}
+                      checked={selected}
+                      onChange={() => updateField('preferred_language', lang)}
+                      className="w-4 h-4 accent-[#0f2952]"
+                    />
+                    {lang}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
         </div>
       </section>
 
