@@ -37,7 +37,6 @@ import {
   validateBillDraft,
 } from '../lib/format';
 import { findLookupFromBills } from '../lib/repository';
-import { AddressAutocompleteInput } from './AddressAutocompleteInput';
 import { ItemRowInput } from './ItemRowInput';
 import { JobCardScanner } from './JobCardScanner';
 
@@ -527,21 +526,12 @@ export function NewBillForm({
               <label htmlFor="customer_address" className="block text-sm font-semibold text-slate-800 mb-1.5">
                 Address
               </label>
-              <AddressAutocompleteInput
+              <input
                 id="customer_address"
+                type="text"
                 value={draft.customer_address}
-                onChange={(val) => updateField('customer_address', val)}
-                onPlaceResolved={({ address, pinCode }) => {
-                  onChange({
-                    ...draft,
-                    customer_address: address,
-                    customer_pincode: pinCode || draft.customer_pincode || '',
-                  });
-                  if (errors.customer_pincode) {
-                    setErrors((prev) => ({ ...prev, customer_pincode: undefined }));
-                  }
-                }}
-                placeholder="Search address on Google Maps"
+                onChange={(e) => updateField('customer_address', e.target.value)}
+                placeholder="Street, area, city"
                 className={inputClass()}
               />
             </div>

@@ -41,4 +41,5 @@ Follow these 5 short steps to connect your Supabase database and deploy to Netli
 3. In Netlify **Site configuration -> Environment variables**, add:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_PUBLISHABLE_KEY`
-4. Trigger a deploy. Your staff can now sign in with their approved email and password.
+4. Open **Deploys -> Trigger deploy -> Clear cache and deploy site** (Vite reads `VITE_*` variables only during build time).
+5. Your staff can now sign in and manage bills, manual customer addresses, and PIN codes on the live site.
