@@ -1,3 +1,4 @@
+import { findVehicleModelMatch } from '../data/boschLabourRates';
 import type {
   BillDraft,
   BillItemDraft,
@@ -31,6 +32,25 @@ export function normalizeName(value: string): string {
 
 export function normalizePhone(value: string): string {
   return value.replace(/\D/g, '').slice(0, 10);
+}
+
+export function normalizePinCode(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 6);
+}
+
+export function extractPinCodeFromAddress(address: string): string {
+  if (!address) return '';
+  const match = address.match(/\b([1-9][0-9]{5})\b(?!.*\b[1-9][0-9]{5}\b)/);
+  return match ? match[1] : '';
+}
+
+export function mergeAddressWithPin(address: string, pinCode?: string): string {
+  const cleanAddress = address.trim();
+  const cleanPin = normalizePinCode(pinCode || '');
+  if (!cleanPin) return cleanAddress;
+  if (!cleanAddress) return cleanPin;
+  if (cleanAddress.includes(cleanPin)) return cleanAddress;
+  return `${cleanAddress}, ${cleanPin}`;
 }
 
 export function normalizeVehicleReg(value: string): string {
@@ -87,11 +107,14 @@ export function createEmptyBillDraft(): BillDraft {
     customer_name: '',
     customer_phone: '',
     customer_address: '',
+    customer_pincode: '',
     customer_email: '',
     customer_type: '',
     preferred_language: '',
     vehicle_reg: '',
     vehicle_model: '',
+    vehicle_group: '',
+    paint_type: 'Metallic',
     km: '',
     date_received: getTodayISO(),
     date_delivered: '',
@@ -125,11 +148,14 @@ export function billToDraft(bill: SavedBill): BillDraft {
     customer_name: bill.customer_name,
     customer_phone: bill.customer_phone,
     customer_address: bill.customer_address,
+    customer_pincode: extractPinCodeFromAddress(bill.customer_address),
     customer_email: bill.customer_email,
     customer_type: bill.customer_type || '',
     preferred_language: bill.preferred_language || '',
     vehicle_reg: bill.vehicle_reg,
     vehicle_model: bill.vehicle_model,
+    vehicle_group: findVehicleModelMatch(bill.vehicle_model)?.group || '',
+    paint_type: 'Metallic',
     km: bill.km !== null && bill.km !== undefined ? String(bill.km) : '',
     date_received: bill.date_received ? bill.date_received.slice(0, 10) : getTodayISO(),
     date_delivered: bill.date_delivered ? bill.date_delivered.slice(0, 10) : '',
@@ -195,6 +221,11 @@ export function validateBillDraft(draft: BillDraft): FieldErrors {
   const email = draft.customer_email.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.customer_email = 'Enter a valid email address or leave it blank.';
+  }
+
+  const pin = (draft.customer_pincode || '').replace(/\D/g, '');
+  if (pin && pin.length !== 6) {
+    errors.customer_pincode = 'PIN code must be 6 digits or left blank.';
   }
 
   if (!draft.vehicle_reg.trim()) {

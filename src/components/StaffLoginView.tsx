@@ -31,13 +31,13 @@ export function StaffLoginView({ onSignIn }: StaffLoginViewProps) {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-sm p-8">
-        <div className="text-center pb-6 border-b border-slate-200">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:p-8">
+        <div className="text-center pb-5 sm:pb-6 border-b border-slate-200">
           <img
             src="/assets/aistudio/hari-dark-D2QwU2dC_54005ea8.png"
             alt={SHOP_INFO.name}
             referrerPolicy="no-referrer"
-            className="h-24 w-auto mx-auto object-contain"
+            className="h-20 sm:h-24 w-auto mx-auto object-contain"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}

@@ -16,7 +16,7 @@ export function SetupGuideModal({ onClose }: SetupGuideModalProps) {
       aria-modal="true"
       aria-labelledby="setup-guide-title"
     >
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <h2 id="setup-guide-title" className="text-xl font-bold text-navy-900">
@@ -39,8 +39,8 @@ export function SetupGuideModal({ onClose }: SetupGuideModalProps) {
         {/* Non-sensitive boolean check for Netlify debugging */}
         <div className="mt-4 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-sm space-y-1.5">
           <div className="font-semibold text-navy-900">Build variable check</div>
-          <div className="flex items-center justify-between gap-3">
-            <code className="text-xs sm:text-sm text-slate-800">VITE_SUPABASE_URL</code>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+            <code className="text-xs sm:text-sm text-slate-800 break-all">VITE_SUPABASE_URL</code>
             <span
               className={`text-xs font-semibold whitespace-nowrap ${
                 urlOk ? 'text-emerald-700' : 'text-red-700'
@@ -53,8 +53,8 @@ export function SetupGuideModal({ onClose }: SetupGuideModalProps) {
                   : 'Missing'}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <code className="text-xs sm:text-sm text-slate-800">VITE_SUPABASE_PUBLISHABLE_KEY</code>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+            <code className="text-xs sm:text-sm text-slate-800 break-all">VITE_SUPABASE_PUBLISHABLE_KEY</code>
             <span
               className={`text-xs font-semibold whitespace-nowrap ${
                 keyOk ? 'text-emerald-700' : 'text-red-700'
@@ -87,7 +87,7 @@ export function SetupGuideModal({ onClose }: SetupGuideModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="h-11 px-6 text-sm font-semibold text-white bg-navy-900 rounded-lg hover:bg-navy-800 transition-colors"
+            className="w-full sm:w-auto h-11 px-6 text-sm font-semibold text-white bg-navy-900 rounded-lg hover:bg-navy-800 transition-colors"
           >
             Got it
           </button>

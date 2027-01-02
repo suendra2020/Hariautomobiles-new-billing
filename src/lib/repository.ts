@@ -16,6 +16,7 @@ import {
 import {
   computeBillTotals,
   generateId,
+  mergeAddressWithPin,
   normalizeName,
   normalizePhone,
   normalizeVehicleReg,
@@ -369,6 +370,7 @@ export async function saveBill(draft: BillDraft): Promise<SavedBill> {
     draft.items
   );
   const cleanPhone = normalizePhone(draft.customer_phone);
+  const cleanAddress = mergeAddressWithPin(draft.customer_address, draft.customer_pincode);
   const cleanReg = normalizeVehicleReg(draft.vehicle_reg).trim();
   const kmValue = draft.km.trim() ? Number(draft.km.trim()) : null;
 
@@ -382,7 +384,7 @@ export async function saveBill(draft: BillDraft): Promise<SavedBill> {
           status: draft.status,
           customer_name: draft.customer_name.trim(),
           customer_phone: cleanPhone,
-          customer_address: draft.customer_address.trim(),
+          customer_address: cleanAddress,
           customer_email: draft.customer_email.trim(),
           customer_type: draft.customer_type || '',
           preferred_language: draft.preferred_language || '',
@@ -413,7 +415,42 @@ export async function saveBill(draft: BillDraft): Promise<SavedBill> {
         bill: Record<string, unknown>;
         items: Record<string, unknown>[];
       };
-      return mapSupabaseBill(payload.bill, payload.items || []);
+      const mapped = mapSupabaseBill(payload.bill, payload.items || []);
+
+      // Ensure customer_type and preferred_language are persisted even if the
+      // deployed save_bill_with_items RPC predates those columns.
+      const desiredType: CustomerType | '' = draft.customer_type || '';
+      const desiredLang: PreferredLanguage | '' = draft.preferred_language || '';
+      if (
+        mapped.customer_type !== desiredType ||
+        mapped.preferred_language !== desiredLang
+      ) {
+        const { error: patchError } = await supabase
+          .from('bills')
+          .update({
+            customer_type: desiredType,
+            preferred_language: desiredLang,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', mapped.id);
+
+        if (!patchError) {
+          mapped.customer_type = desiredType;
+          mapped.preferred_language = desiredLang;
+          if (payload.bill.customer_id) {
+            await supabase
+              .from('customers')
+              .update({
+                customer_type: desiredType,
+                preferred_language: desiredLang,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', String(payload.bill.customer_id));
+          }
+        }
+      }
+
+      return mapped;
     } catch (err) {
       throw new Error(
         `Could not save the bill. Your typed details are still safe. (${humanizeError(err)})`
@@ -443,7 +480,7 @@ export async function saveBill(draft: BillDraft): Promise<SavedBill> {
       status: draft.status,
       customer_name: draft.customer_name.trim(),
       customer_phone: cleanPhone,
-      customer_address: draft.customer_address.trim(),
+      customer_address: cleanAddress,
       customer_email: draft.customer_email.trim(),
       customer_type: draft.customer_type || '',
       preferred_language: draft.preferred_language || '',
@@ -472,7 +509,7 @@ export async function saveBill(draft: BillDraft): Promise<SavedBill> {
       status: draft.status,
       customer_name: draft.customer_name.trim(),
       customer_phone: cleanPhone,
-      customer_address: draft.customer_address.trim(),
+      customer_address: cleanAddress,
       customer_email: draft.customer_email.trim(),
       customer_type: draft.customer_type || '',
       preferred_language: draft.preferred_language || '',
@@ -546,6 +583,88 @@ export async function updateBillStatus(billId: string, status: BillStatus): Prom
   const idx = bills.findIndex((b) => b.id === billId);
   if (idx < 0) throw new Error('Job not found.');
   bills[idx] = { ...bills[idx], status };
+  writeLocalBills(bills);
+}
+
+export async function updateBillCustomerInfo(
+  billId: string,
+  patch: {
+    customer_type?: CustomerType | '';
+    preferred_language?: PreferredLanguage | '';
+  }
+): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const updatePayload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (patch.customer_type !== undefined) {
+      updatePayload.customer_type = patch.customer_type;
+    }
+    if (patch.preferred_language !== undefined) {
+      updatePayload.preferred_language = patch.preferred_language;
+    }
+
+    const { data, error } = await supabase
+      .from('bills')
+      .update(updatePayload)
+      .eq('id', billId)
+      .select('customer_id')
+      .maybeSingle();
+
+    if (error) {
+      if (
+        error.message.includes('customer_type') ||
+        error.message.includes('preferred_language')
+      ) {
+        throw new Error(
+          'Your Supabase database needs the Customer Type & Language columns. Run supabase/migration_customer_type_language.sql in Supabase SQL Editor and try again.'
+        );
+      }
+      throw new Error(`Could not update customer details: ${error.message}`);
+    }
+
+    if (data?.customer_id) {
+      const customerPayload: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (patch.customer_type !== undefined) {
+        customerPayload.customer_type = patch.customer_type;
+      }
+      if (patch.preferred_language !== undefined) {
+        customerPayload.preferred_language = patch.preferred_language;
+      }
+      await supabase
+        .from('customers')
+        .update(customerPayload)
+        .eq('id', String(data.customer_id));
+    }
+    return;
+  }
+
+  const bills = readLocalBills();
+  const idx = bills.findIndex((b) => b.id === billId);
+  if (idx < 0) throw new Error('Job not found.');
+  bills[idx] = {
+    ...bills[idx],
+    ...(patch.customer_type !== undefined ? { customer_type: patch.customer_type } : {}),
+    ...(patch.preferred_language !== undefined
+      ? { preferred_language: patch.preferred_language }
+      : {}),
+  };
+  writeLocalBills(bills);
+}
+
+export async function deleteBill(billId: string): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    // Line items in bill_items are automatically deleted via ON DELETE CASCADE.
+    const { error } = await supabase.from('bills').delete().eq('id', billId);
+    if (error) {
+      throw new Error(`Could not delete job: ${error.message}`);
+    }
+    return;
+  }
+
+  const bills = readLocalBills().filter((b) => b.id !== billId);
   writeLocalBills(bills);
 }
 

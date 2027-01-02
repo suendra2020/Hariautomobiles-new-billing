@@ -1,3 +1,5 @@
+import type { PaintFinish, VehicleGroupCode } from '../data/boschLabourRates';
+
 export type BillType = 'Estimate' | 'Cash Bill';
 export type BillStatus = 'Open' | 'Paid' | 'Cancelled';
 export type PartCategory = 'Part' | 'Work' | 'Replacement';
@@ -54,6 +56,12 @@ export interface BillItemDraft {
   qty: string;
   rate: string;
   labour: string;
+  boschServiceId?: string;
+  labourModule?: string;
+  labourUnitRate?: number | null;
+  labourStatus?: 'fixed' | 'man_hour' | 'not_listed' | 'no_group';
+  labourManualOverride?: boolean;
+  labourReviewFlag?: string;
 }
 
 export interface BillDraft {
@@ -65,11 +73,14 @@ export interface BillDraft {
   customer_name: string;
   customer_phone: string;
   customer_address: string;
+  customer_pincode?: string;
   customer_email: string;
   customer_type: CustomerType | '';
   preferred_language: PreferredLanguage | '';
   vehicle_reg: string;
   vehicle_model: string;
+  vehicle_group?: VehicleGroupCode | '';
+  paint_type?: PaintFinish;
   km: string;
   date_received: string;
   date_delivered: string;
@@ -136,6 +147,7 @@ export interface LookupSuggestion {
 export interface FieldErrors {
   customer_name?: string;
   customer_phone?: string;
+  customer_pincode?: string;
   customer_email?: string;
   vehicle_reg?: string;
   vehicle_model?: string;

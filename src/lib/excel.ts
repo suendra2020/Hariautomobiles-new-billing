@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { SavedBill } from '../types/billing';
-import { formatDisplayDate, getTodayISO } from './format';
+import { extractPinCodeFromAddress, formatDisplayDate, getTodayISO } from './format';
 
 const JOBS_HEADERS = [
   'Bill No',
@@ -12,6 +12,7 @@ const JOBS_HEADERS = [
   'Customer Type',
   'Language',
   'Address',
+  'PIN Code',
   'Email',
   'Vehicle',
   'Model',
@@ -60,6 +61,7 @@ export function exportJobsToExcel(bills: SavedBill[]): string {
     'Customer Type': formatCustomerTypeLabel(bill.customer_type),
     Language: bill.preferred_language || '',
     Address: bill.customer_address,
+    'PIN Code': extractPinCodeFromAddress(bill.customer_address),
     Email: bill.customer_email,
     Vehicle: bill.vehicle_reg,
     Model: bill.vehicle_model,
@@ -107,6 +109,7 @@ export function exportJobsToExcel(bills: SavedBill[]): string {
     { wch: 16 },
     { wch: 13 },
     { wch: 26 },
+    { wch: 11 },
     { wch: 24 },
     { wch: 15 },
     { wch: 18 },

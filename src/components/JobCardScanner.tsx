@@ -208,9 +208,9 @@ export function JobCardScanner({ catalog, onApplyResult }: JobCardScannerProps) 
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-2 h-11 px-5 text-sm font-semibold text-navy-900 bg-white border border-slate-300 rounded-lg hover:bg-navy-50 hover:border-navy-200 transition-colors whitespace-nowrap shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-5 text-sm font-semibold text-navy-900 bg-white border border-slate-300 rounded-lg hover:bg-navy-50 hover:border-navy-200 transition-colors whitespace-nowrap shrink-0"
           >
-            <Upload className="w-4 h-4" />
+            <Upload className="w-4 h-4 shrink-0" />
             Choose File
           </button>
         </div>
@@ -241,21 +241,21 @@ export function JobCardScanner({ catalog, onApplyResult }: JobCardScannerProps) 
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
               <button
                 type="button"
                 onClick={handleAnalyze}
                 disabled={analyzing}
-                className="inline-flex items-center justify-center gap-2 h-11 px-5 text-sm font-semibold text-white bg-navy-900 rounded-lg hover:bg-navy-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-11 px-4 sm:px-5 text-sm font-semibold text-white bg-navy-900 rounded-lg hover:bg-navy-800 disabled:opacity-60 transition-colors whitespace-nowrap"
               >
                 {analyzing ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                     Reading file...
                   </>
                 ) : (
                   <>
-                    <ScanLine className="w-4 h-4" />
+                    <ScanLine className="w-4 h-4 shrink-0" />
                     {result ? 'Read Again' : 'Read & Auto-Fill'}
                   </>
                 )}
@@ -264,9 +264,9 @@ export function JobCardScanner({ catalog, onApplyResult }: JobCardScannerProps) 
                 type="button"
                 onClick={handleClear}
                 disabled={analyzing}
-                className="inline-flex items-center justify-center gap-1.5 h-11 px-4 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 h-11 px-3.5 sm:px-4 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 shrink-0" />
                 Remove
               </button>
             </div>
@@ -331,7 +331,7 @@ export function JobCardScanner({ catalog, onApplyResult }: JobCardScannerProps) 
                       : ''}
                   </p>
                   <div className="overflow-x-auto border border-slate-200 rounded-lg">
-                    <table className="w-full text-xs sm:text-sm border-collapse">
+                    <table className="w-full min-w-[460px] text-xs sm:text-sm border-collapse">
                       <thead>
                         <tr className="bg-slate-100 text-slate-700 text-left">
                           <th className="py-2 px-3 font-semibold">Item</th>

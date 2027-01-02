@@ -147,7 +147,7 @@ export function PartsListView({
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Part or work name"
-            className="w-full h-11 px-3.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15"
+            className="w-full h-11 px-3.5 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15"
           />
         </div>
         <div>
@@ -158,7 +158,7 @@ export function PartsListView({
             id="new-part-cat"
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value as PartCategory)}
-            className="w-full h-11 px-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-navy-900"
+            className="w-full h-11 px-3 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-navy-900"
           >
             <option value="Part">Part</option>
             <option value="Work">Work</option>
@@ -178,7 +178,7 @@ export function PartsListView({
             value={newRate}
             onChange={(e) => setNewRate(e.target.value)}
             placeholder="Optional"
-            className="w-full h-11 px-3 text-sm text-right tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy-900"
+            className="w-full h-11 px-3 text-base sm:text-sm text-right tabular-nums bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy-900"
           />
         </div>
         <button
@@ -193,18 +193,18 @@ export function PartsListView({
 
       {/* Search and filter tabs */}
       <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
+        <div className="relative flex-1 sm:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search items"
-            className="w-full h-10 pl-10 pr-4 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy-900"
+            className="w-full h-11 sm:h-10 pl-10 pr-4 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-navy-900"
           />
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start">
+        <div className="grid grid-cols-4 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto">
           {(['All', 'Part', 'Work', 'Replacement'] as const).map((tab) => {
             const active = categoryFilter === tab;
             return (
@@ -212,7 +212,7 @@ export function PartsListView({
                 key={tab}
                 type="button"
                 onClick={() => setCategoryFilter(tab)}
-                className={`px-3 h-8 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-1.5 sm:px-3 h-9 sm:h-8 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-white text-navy-900 shadow-sm'
                     : 'text-slate-600 hover:text-navy-900'
@@ -241,8 +241,151 @@ export function PartsListView({
           ))}
         </div>
       ) : (
-        <div className="border border-slate-300 rounded-lg overflow-x-auto">
-          <table className="w-full border-collapse text-sm min-w-[600px]">
+        <>
+          {/* Mobile card view */}
+          <div className="md:hidden space-y-2.5">
+            {filtered.length === 0 ? (
+              <div className="py-10 text-center text-sm text-slate-500 border border-slate-200 rounded-lg">
+                No matching items found.
+              </div>
+            ) : (
+              filtered.map((item) => {
+                const isEditing = editingId === item.id;
+                const isConfirmingDelete = confirmDeleteId === item.id;
+
+                return (
+                  <div
+                    key={item.id}
+                    className="border border-slate-300 rounded-lg p-3.5 bg-white space-y-3"
+                  >
+                    {isEditing ? (
+                      <div className="space-y-2.5">
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          aria-label="Item name"
+                          className="w-full h-11 px-3 text-base bg-white border border-navy-700 rounded-md focus:outline-none"
+                        />
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <select
+                            value={editCategory}
+                            onChange={(e) => setEditCategory(e.target.value as PartCategory)}
+                            aria-label="Item category"
+                            className="w-full h-11 px-2.5 text-base bg-white border border-navy-700 rounded-md focus:outline-none"
+                          >
+                            <option value="Part">Part</option>
+                            <option value="Work">Work</option>
+                            <option value="Replacement">Replacement</option>
+                          </select>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="any"
+                            value={editRate}
+                            onChange={(e) => setEditRate(e.target.value)}
+                            placeholder="No rate"
+                            aria-label="Last rate"
+                            className="w-full h-11 px-3 text-base text-right tabular-nums bg-white border border-navy-700 rounded-md focus:outline-none"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            disabled={savingId === item.id}
+                            onClick={() => handleSaveEdit(item)}
+                            className="inline-flex items-center justify-center gap-1.5 h-10 text-sm font-semibold text-white bg-navy-900 rounded-md hover:bg-navy-800 disabled:opacity-50"
+                          >
+                            <Check className="w-4 h-4" />
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            className="inline-flex items-center justify-center gap-1.5 h-10 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+                          >
+                            <X className="w-4 h-4" />
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 text-sm break-words">
+                              {item.name}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5">{item.category}</div>
+                          </div>
+                          <div className="text-right shrink-0 tabular-nums">
+                            {item.last_rate !== null ? (
+                              <span className="font-bold text-navy-900 text-base">
+                                ₹{formatRupees(item.last_rate)}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-400">No rate</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                          {isConfirmingDelete ? (
+                            <div className="flex items-center justify-between gap-2 w-full">
+                              <span className="text-xs font-medium text-red-800">
+                                Delete this item?
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={savingId === item.id}
+                                  onClick={() => handleDelete(item.id)}
+                                  className="h-9 px-3.5 text-xs font-semibold text-white bg-red-700 rounded-md hover:bg-red-800 disabled:opacity-50"
+                                >
+                                  Delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="h-9 px-3.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+                                >
+                                  Keep
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => startEdit(item)}
+                                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-navy-900 bg-navy-50 border border-navy-200 rounded-md hover:bg-navy-100"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(item.id)}
+                                className="inline-flex items-center justify-center w-9 h-9 text-slate-500 hover:text-red-700 hover:bg-red-50 border border-slate-200 rounded-md"
+                                aria-label={`Delete ${item.name}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden md:block border border-slate-300 rounded-lg overflow-x-auto">
+            <table className="w-full border-collapse text-sm min-w-[600px]">
             <thead>
               <tr className="bg-navy-900 text-white text-left">
                 <th className="py-3 px-4 font-semibold">Item Name</th>
@@ -386,6 +529,7 @@ export function PartsListView({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

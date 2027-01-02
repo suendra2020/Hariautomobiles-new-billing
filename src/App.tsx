@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, LogOut } from 'lucide-react';
+import { APIProvider } from '@vis.gl/react-google-maps';
 import type {
   BillDraft,
   BillStatus,
   CatalogItem,
+  CustomerType,
   PartCategory,
+  PreferredLanguage,
   SavedBill,
   StaffProfile,
 } from './types/billing';
@@ -12,12 +15,14 @@ import {
   billToDraft,
   computeBillTotals,
   createEmptyBillDraft,
+  mergeAddressWithPin,
   normalizePhone,
   normalizeVehicleReg,
 } from './lib/format';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   addPartItem,
+  deleteBill,
   deletePartItem,
   fetchAllBills,
   fetchPartsList,
@@ -25,6 +30,7 @@ import {
   saveBill,
   signInStaff,
   signOutStaff,
+  updateBillCustomerInfo,
   updateBillStatus,
   updatePartItem,
 } from './lib/repository';
@@ -38,10 +44,19 @@ import { SetupGuideModal } from './components/SetupGuideModal';
 type NavTab = 'new-bill' | 'all-jobs' | 'parts';
 type BillStep = 'form' | 'preview';
 
+const GOOGLE_MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY ?? '').trim();
+
 export default function App() {
   const [authChecking, setAuthChecking] = useState(isSupabaseConfigured);
   const [staff, setStaff] = useState<StaffProfile | null>(null);
   const [showSetup, setShowSetup] = useState(false);
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+  }, []);
 
   const [activeTab, setActiveTab] = useState<NavTab>('new-bill');
   const [billStep, setBillStep] = useState<BillStep>('form');
@@ -144,7 +159,7 @@ export default function App() {
       status: draft.status,
       customer_name: draft.customer_name.trim(),
       customer_phone: normalizePhone(draft.customer_phone),
-      customer_address: draft.customer_address.trim(),
+      customer_address: mergeAddressWithPin(draft.customer_address, draft.customer_pincode),
       customer_email: draft.customer_email.trim(),
       customer_type: draft.customer_type || '',
       preferred_language: draft.preferred_language || '',
@@ -232,6 +247,35 @@ export default function App() {
     }
   };
 
+  const handleCustomerInfoChange = async (
+    billId: string,
+    patch: {
+      customer_type?: CustomerType | '';
+      preferred_language?: PreferredLanguage | '';
+    }
+  ) => {
+    await updateBillCustomerInfo(billId, patch);
+    setBills((prev) =>
+      prev.map((bill) => (bill.id === billId ? { ...bill, ...patch } : bill))
+    );
+    if (submittedBill?.id === billId) {
+      setSubmittedBill({ ...submittedBill, ...patch });
+    }
+  };
+
+  const handleDeleteBill = async (billId: string) => {
+    await deleteBill(billId);
+    setBills((prev) => prev.filter((bill) => bill.id !== billId));
+    if (submittedBill?.id === billId) {
+      setSubmittedBill(null);
+      setViewingFromJobs(false);
+    }
+    if (draft.id === billId) {
+      setDraft(createEmptyBillDraft());
+      setBillStep('form');
+    }
+  };
+
   const handleAddPart = async (input: {
     name: string;
     category: PartCategory;
@@ -272,11 +316,27 @@ export default function App() {
     { id: 'parts', label: 'Parts List' },
   ];
 
-  return (
-    <div className="min-h-screen bg-white text-slate-900">
+  const workspaceContent = (
+    <div className="min-h-screen bg-white text-slate-900 overflow-x-clip">
+      {mapsQuotaExceeded && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-semibold text-amber-950 hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
       {/* Clean single-row Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
+        <div className="max-w-[1400px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-8">
           {/* Zone 1: Brand Logo */}
           <button
             type="button"
@@ -293,7 +353,7 @@ export default function App() {
               src="/assets/aistudio/hari-dark-D2QwU2dC_54005ea8.png"
               alt="Hari Automobiles"
               referrerPolicy="no-referrer"
-              className="h-11 sm:h-12 w-auto object-contain block"
+              className="h-10 sm:h-12 w-auto object-contain block"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
                 const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
@@ -343,16 +403,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-2 h-10 px-4 text-sm font-semibold text-navy-900 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 sm:gap-2 h-10 px-3 sm:px-4 text-xs sm:text-sm font-semibold text-navy-900 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-4 h-4 shrink-0" />
                 Sign Out
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowSetup(true)}
-                className="h-10 px-4 text-sm font-semibold text-navy-900 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                className="h-10 px-3 sm:px-4 text-xs sm:text-sm font-semibold text-navy-900 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
               >
                 Setup Guide
               </button>
@@ -445,6 +505,8 @@ export default function App() {
             onViewBill={handleViewBillFromJobs}
             onEditBill={handleEditBillFromJobs}
             onStatusChange={handleStatusChange}
+            onCustomerInfoChange={handleCustomerInfoChange}
+            onDeleteBill={handleDeleteBill}
             onNewBill={handleStartNewBill}
           />
         )}
@@ -464,4 +526,14 @@ export default function App() {
       {showSetup && <SetupGuideModal onClose={() => setShowSetup(false)} />}
     </div>
   );
+
+  if (GOOGLE_MAPS_API_KEY) {
+    return (
+      <APIProvider apiKey={GOOGLE_MAPS_API_KEY} language="en" region="IN">
+        {workspaceContent}
+      </APIProvider>
+    );
+  }
+
+  return workspaceContent;
 }
